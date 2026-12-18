@@ -86,13 +86,26 @@ The agent launcher explicitly loads `app.py` because `app/` is also a Python pac
 
 Online agent requests send protein inputs and tool returns to the configured provider and can incur charges. The startup checks, offline examples and result reconstruction do not. / 在线问答会发送输入并可能产生费用；启动检查与离线运行不会。
 
-## 4. Baseline environment / Baseline 环境
+## 4. Offline regression tests / 完整离线测试
+
+Start in a fresh Python 3.13 virtual environment. This test environment omits the optional embedding stack. With Transformers installed, LangChain can load PyTorch in each Biomni worker, and shutdown may exceed the frozen adapter's one-second grace period. Use a separate environment for the live agent.
+
+请在新的 Python 3.13 虚拟环境中执行。离线测试无需嵌入模型。在完整 Agent 环境中，LangChain 可能在每个 Biomni 子进程内加载 PyTorch，使进程退出超过原适配器的 1 秒等待时间。
+
+```bash
+python -m pip install -r requirements-tests.txt
+python -m pip check
+python scripts/run_release_tests.py --group all --report outputs/all-tests.json
+```
+
+The Windows CI job includes the Windows-specific memory sampler. Other systems skip that one platform-specific test.
+
+## 5. Model-backed baseline environment / 运行完整 Baseline 的环境
 
 ```bash
 python -m pip install -r requirements-baselines.txt
 python -m pip check
 python scripts/check_environment.py --mode baselines
-python scripts/run_release_tests.py --group all
 ```
 
 Released tests use local transports and scripted test responses, not paid model requests. The full historical model/tool events are not bundled; the result package supports archived table/plot reconstruction. The recorded experiment environment remains in `results/environment/frozen_external_packages.json`. New online experiments require a separately versioned preparation/freeze; do not overwrite the archived freeze. / 此处是离线软件回归验证；新在线实验须另行冻结，不覆盖历史实验记录。

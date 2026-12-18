@@ -12,7 +12,7 @@ Questions and bug reports are welcome in English or Chinese. Use the [issue trac
 python scripts/run_release_tests.py --group core
 ```
 
-For agent or adapter changes, install the [optional dependencies](docs/INSTALLATION.md) and run `python scripts/run_release_tests.py --group all`.
+For agent or adapter changes, install `requirements-tests.txt` in a fresh Python 3.13 environment and run `python scripts/run_release_tests.py --group all`. Keep model-backed dependencies in a separate environment.
 
 ## Before opening a pull request
 

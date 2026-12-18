@@ -13,7 +13,7 @@ python examples/offline_api.py
 python scripts/reproduce_paper_results.py --output outputs/reproduced
 ```
 
-Test reports use `--report outputs/core-tests.json` or another JSON path under `outputs/`. Core checks run on Windows and Linux in GitHub Actions. Both jobs also verify an extracted ZIP and run the API example from that copy. Keep the action references pinned to reviewed commit hashes and refresh their manifest entries with each update. Full agent/baseline tests require `requirements-baselines.txt`; they use local transports and scripted responses, not a model provider. For those checks use `python scripts/run_release_tests.py --group all`.
+Test reports use `--report outputs/core-tests.json` or another JSON path under `outputs/`. Core checks run on Windows and Linux in GitHub Actions. Both jobs also verify an extracted ZIP and run the API example from that copy. Keep the action references pinned to reviewed commit hashes and refresh their manifest entries with each update. The Windows regression job runs `python scripts/run_release_tests.py --group all` in a fresh environment with `requirements-tests.txt`. It uses local transports and scripted responses.
 
 ## Maintain the file manifest
 
