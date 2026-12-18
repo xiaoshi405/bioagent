@@ -112,6 +112,8 @@ Released tests use local transports and scripted test responses, not paid model 
 
 ## Troubleshooting / 常见问题
 
+- **Windows path length:** if pip fails deep inside a dependency such as `jedi`, create the environment in a short path with `py -3.13 -m venv C:\venvs\bioagent` and use `C:\venvs\bioagent\Scripts\python.exe` for installation and tests. / 如果安装因路径过长失败，可将虚拟环境放在有写入权限的短路径下，无需修改系统设置。
+
 - **Missing dependencies:** use the same virtual environment for installation and startup; `python -m pip check` checks dependency conflicts. / 检查安装与启动是否使用同一解释器。
 - **Missing local BGE model:** download the whole snapshot and check `BGE_MODEL_PATH`; the index builder deliberately runs offline. / 必须是完整模型目录，不能仅复制权重。
 - **Missing index:** run `python -m scripts.fix_my_index` after preparing weights. / 准备模型后再构建索引。

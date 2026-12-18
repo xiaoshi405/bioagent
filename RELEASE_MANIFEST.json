@@ -397,7 +397,7 @@
     "docs/INSTALLATION.md": {
       "source": "docs/open_source_release/assets/docs/INSTALLATION.md",
       "source_sha256": "97c1ea3de6488588d261f48dc8a2e4e99826fceae16f4495ee5bb771e9684505",
-      "sha256": "e4d6fade086e2791d825ee8a9d3f3b7a69ebf548bec22e2e84ac4cf4b25e7dd0",
+      "sha256": "1952155df48c7826b658a1c0d973255fba2f11c28186107dda56063a851f547a",
       "mode": "public_maintenance",
       "reason": "public documentation/portable entry point"
     },
@@ -2369,8 +2369,8 @@
     "tests/test_external_experiment.py": {
       "source": "tests/test_external_experiment.py",
       "source_sha256": "93d53fb3298bd1a11ebdc204a6890cc9eaea2f4316f94f157c72f1f04cea7be9",
-      "sha256": "93d53fb3298bd1a11ebdc204a6890cc9eaea2f4316f94f157c72f1f04cea7be9",
-      "mode": "byte_exact_copy",
+      "sha256": "38b59df2b4e5f70f25bb22544ef08e54e204bd130d2061bf4e716560b4115048",
+      "mode": "public_maintenance",
       "reason": "offline regression test"
     },
     "tests/test_external_operational_analysis.py": {

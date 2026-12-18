@@ -79,7 +79,8 @@ class MatrixLedgerTests(unittest.TestCase):
         from scripts.external_baselines import experiment as exp
         from scripts.external_baselines import f1
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);d=root/'evaluation/biotooleval';d.mkdir(parents=True)
+            root = Path(tmp).resolve()
+            d=root/'evaluation/biotooleval';d.mkdir(parents=True)
             dataset=d/'test.json';dataset.write_text('This is deliberately not valid JSON; never parse it.\n')
             metadata={'status':'frozen_benchmark_ready','item_count':150,
                 'dataset_file':str(dataset.relative_to(root)),
@@ -152,7 +153,8 @@ class WholePipelineTests(unittest.IsolatedAsyncioTestCase):
                     'latency_ms':1,'llm_calls':0,'usage_complete':True}
         async def fake_preflight(*args):return {'successful_tools':list(range(20))}
         with tempfile.TemporaryDirectory(prefix='formal-offline-unit-') as tmp:
-            root=Path(tmp);data=root/'unit-data.json';save_new(data,{'items':items})
+            root = Path(tmp).resolve()
+            data=root/'unit-data.json';save_new(data,{'items':items})
             scorer_source=root/'scripts/external_baselines/scoring_v2.py'
             scorer_source.parent.mkdir(parents=True)
             scorer_source.write_bytes((Path(scorer.__file__).parent/'external_baselines/scoring_v2.py').read_bytes())
