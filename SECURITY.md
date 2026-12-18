@@ -1,7 +1,15 @@
-# Security and runtime boundaries
+# Security
 
-Scientific type safety validates object flow within the registered workflow. It is distinct from programming-language type soundness or an operating-system isolation boundary.
+## Reporting a concern
 
-The optional code-acting baselines execute model-proposed Python through their documented resource controls. Run model-backed services in a trusted local environment and bind them to localhost unless you provide appropriate deployment controls.
+Please keep vulnerabilities, credentials, private research inputs and identifying details out of public issues and pull requests.
 
-Keep model-provider credentials in local environment configuration. Do not include keys in issue reports. Report security concerns privately to the repository maintainer through GitHub's private reporting facility when available; include the affected revision and a minimal reproducer without real credentials.
+Use **Report a vulnerability** on the [Security tab](https://github.com/xiaoshi405/bioagent/security) if the button is available. Otherwise, open a blank issue titled **Request for private contact** with no technical details or personal information. Wait for the maintainer to arrange a private channel before sharing details.
+
+In private, include the affected commit, platform, impact and a minimal example using non-sensitive inputs. Revoke exposed keys at the provider before sending a report.
+
+## Running BioAgent locally
+
+- Keep the API and web interface on loopback. The demo assumes a trusted local user.
+- Keep `.env`, uploaded inputs and logs private. Model-backed requests send data to the configured provider.
+- Use an isolated environment without unrelated credentials for code-acting baselines. They can run model-proposed Python. Workflow validation and resource limits do not isolate that code from the host.

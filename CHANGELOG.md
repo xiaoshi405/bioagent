@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Show the expected offline example output in both READMEs and preserve existing settings during setup.
+- Check test registration, resource IDs and archived counts even under optimized Python.
+- Use the standalone plotter for reproduction and keep generated reports under `outputs/`.
+- Verify extracted source packages in CI and pin the workflow actions.
+- Add community guidelines and a feature request form.
+
 ## 0.1.0
 
 - Remove an unused response parser, superseded plotting scripts and development handoff notes.

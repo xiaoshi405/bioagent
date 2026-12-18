@@ -2,13 +2,13 @@
 
 **[English](README.md) | 简体中文**
 
-BioAgent 在运行时管理科学对象的身份与来源。请求级 artifact pool 将工具输入绑定到具体源对象；完整计划验证在执行前检查工作流；确定性恢复插入注册表唯一授权的桥接操作，或剪除冗余无效步骤。模型重规划是确定性运行时控制之后的可选补充机制。
+给定一个包含多条记录的 FASTA 文件，用户指定了 `protein_b`。下一步工具如何确认它收到的序列确实来自这条记录？
 
-本仓库包含蛋白质工具执行层、冻结的 BioToolEval 基准、ReAct、CodeAct、SciToolAgent 和 Biomni-A1 适配器，以及配套论文的离线结果证据包。
+BioAgent 在执行前检查工具计划，把每一步的输入绑定到带有类型、身份和来源的对象。运行时可以为缺失的步骤插入唯一获准的转换，也可以剪除冗余的无效步骤。也可以按需启用模型重规划。
+
+[离线示例](examples/offline_identity.py) · [完整安装](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [复现结果](docs/REPRODUCIBILITY.md) · [参与贡献](CONTRIBUTING.md)
 
 [![离线检查](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml)
-
-软件版本：**v0.1.0**。详见[安装指南](docs/INSTALLATION.md)、[复现指南](docs/REPRODUCIBILITY.md)和[版本说明](docs/RELEASE_NOTES_v0.1.0.md)。
 
 ## 下载并运行离线示例
 
@@ -19,23 +19,39 @@ git clone https://github.com/xiaoshi405/bioagent.git
 cd bioagent
 ```
 
-建议使用 **Python 3.13** 创建全新虚拟环境。这条轻量路径不需要模型密钥、嵌入权重或付费 API 调用。历史实验环境另存于 `results/environment/frozen_external_packages.json`。
+使用 **Python 3.13**。首次安装需要下载依赖。以下示例可以离线运行，无需密钥、模型权重或后台服务。
 
 ```bash
 python -m venv .venv
-# Windows PowerShell：.venv\Scripts\Activate.ps1
-# Linux/macOS：source .venv/bin/activate
+```
+
+在 Windows PowerShell 中执行 `.venv\Scripts\Activate.ps1`，在 Linux/macOS 中执行 `source .venv/bin/activate`。如果 PowerShell 限制激活脚本，后续命令可用 `.venv\Scripts\python.exe` 替代 `python`。
+
+```bash
 python -m pip install -r requirements.txt
-python scripts/verify_release_assets.py
 python scripts/check_environment.py --mode core
 python examples/offline_identity.py
+```
+
+[示例文件](tests/fixtures/fasta/multi_protein.fasta)包含两条长度相同的序列。运行后，检查输出中的三个案例。
+
+| 请求 | GRAVY | 执行情况 |
+|---|---:|---|
+| `protein_a` | −0.49 | 下游使用选中记录的序列 |
+| `protein_b` | −0.57 | 切换记录后结果随之改变 |
+| `protein_b`，来源不存在 | — | 执行前停止，`called_tools` 为空 |
+
+### 验证源码和复现图表
+
+以下命令检查发布文件、运行本地 API 示例，并从归档记录重建结果。
+
+```bash
+python scripts/verify_release_assets.py
 python examples/offline_api.py
 python scripts/reproduce_paper_results.py --output outputs/reproduced
 ```
 
-如果 PowerShell 禁止激活脚本，可直接用 `.venv\Scripts\python.exe` 替代上述 `python`，无需修改系统执行策略。
-
-身份示例使用仓库中的多记录 FASTA 测试文件，调用实际的记录选择和 GRAVY 工具。结果复现读取归档的逐次标签及 token 记录，不调用模型，也不产生新的实验结果。
+`outputs/reproduced/` 中会生成 `main_metrics.csv`、`verification.json` 和两张结果图（PDF、SVG、PNG）。仅核对数据时可加 `--no-plots`。
 
 ## 工具服务与完整网页 Agent
 
@@ -50,9 +66,10 @@ python -m uvicorn ToolsAgent.ToolsFuns.Biology.main:app --host 127.0.0.1 --port 
 ```bash
 python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements-agent.txt
+python scripts/init_env.py
 ```
 
-首次配置时，将 `example.env` 复制为 `.env`，不要覆盖已有配置。填写自己的 OpenAI 兼容服务 `API_KEY`、`API_BASE` 和 `MODEL_NAME`。后端统一从 `.env` 读取，网页不覆盖这些设置。
+初始化命令从 `example.env` 创建 `.env`，保留已有配置。填写自己的 OpenAI 兼容服务 `API_KEY`、`API_BASE` 和 `MODEL_NAME`。后端统一从 `.env` 读取，网页不覆盖这些设置。
 
 检索使用 [BAAI/bge-small-zh](https://huggingface.co/BAAI/bge-small-zh)，与归档模型系列一致。下载完整模型快照，或将 `BGE_MODEL_PATH` 指向已有本地模型：
 
@@ -81,7 +98,7 @@ BioToolEval 包含 150 道冻结的蛋白质分析题，其中 125 道执行或�
 
 [复现指南](docs/REPRODUCIBILITY.md)说明证据层级、冻结代码和输入校验、离线表图重建，以及另行版本化的新实验流程。
 
-[评分说明](docs/SCORING.md)介绍执行与正确性标签。原始冻结源码保存在 `reproduction/frozen_source.zip`；日常使用的代码采用简短英文注释和文档字符串。
+[评分说明](docs/SCORING.md)介绍执行与正确性标签。原始冻结源码保存在 `reproduction/frozen_source.zip`。
 
 ## 主要目录
 
@@ -103,4 +120,6 @@ BioAgent 基于 [SciToolAgent](https://github.com/HICAI-ZJU/SciToolAgent) 开发
 
 根目录 MIT 许可证保留原始版权声明；第三方组件保留各自许可证，包括 Biomni 的 Apache-2.0。生物数据沿用记录的数据库使用条款，见[数据来源](docs/DATA_SOURCES.md)。
 
-软件引用信息见 `CITATION.cff`，其中未将稿件标记为已接收或已发表。打包版本与维护流程见[发布说明](docs/RELEASE.md)和[更新记录](CHANGELOG.md)。
+软件引用信息见 [CITATION.cff](CITATION.cff)。打包版本与维护流程见[发布说明](docs/RELEASE.md)和[更新记录](CHANGELOG.md)。
+
+软件版本 [0.1.0](docs/RELEASE_NOTES_v0.1.0.md) · [问题反馈](https://github.com/xiaoshi405/bioagent/issues/new/choose) · [安全说明](SECURITY.md)

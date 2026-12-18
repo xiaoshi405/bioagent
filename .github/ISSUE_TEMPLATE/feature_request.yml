@@ -1,0 +1,21 @@
+name: Feature request / 功能建议
+description: Suggest a change to the runtime, documentation or developer tools.
+body:
+  - type: textarea
+    id: use_case
+    attributes:
+      label: What are you trying to do? / 使用场景
+      description: Describe the task without sharing private inputs or credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What behavior would help? / 期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: How could we check it? / 验证方式
+      description: A bundled fixture or expected command output is helpful.

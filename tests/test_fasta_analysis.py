@@ -3,6 +3,7 @@
 
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from ToolsAgent.ToolsFuns.Biology.fasta_analysis import (
@@ -93,14 +94,14 @@ class ProteinFASTAAnalysisTests(unittest.TestCase):
         self.assertIn("仅支持", result["message"])
 
     def test_project_directory_boundary_is_enforced(self):
-        with tempfile.TemporaryDirectory() as outside_dir:
-            outside_path = Path(outside_dir) / "outside.fasta"
-            outside_path.write_text(">outside\nACDEFGHIKL\n", encoding="utf-8")
-
+        project = self.temp_path / "project"
+        project.mkdir()
+        outside_path = self._write("outside.fasta", ">outside\nACDEFGHIKL\n")
+        with patch("ToolsAgent.ToolsFuns.Biology.fasta_common.PROJECT_ROOT", project):
             result = parse_protein_fasta(str(outside_path))
 
         self.assertEqual(result["status"], "error")
-        self.assertIn("项目目录内", result["message"])
+        self.assertEqual(result["code"], "FASTA_PATH_OUTSIDE_PROJECT")
 
     def test_runner_selects_only_existing_fasta_suffix(self):
         text_path = self._write("ignore.txt", ">protein\nACDEFGHIKL\n")

@@ -1,11 +1,35 @@
-# Contributing
+# Contributing to BioAgent
 
-Run the relevant offline tests before changing runtime, registry or adapter behavior. Keep tool names, scientific input types and artifact identity/provenance contracts explicit. A failed tool result must not register a usable downstream artifact.
+Questions and bug reports are welcome in English or Chinese. Use the [issue tracker](https://github.com/xiaoshi405/bioagent/issues/new/choose) for reproducible problems and proposals. For sensitive issues, follow [SECURITY.md](SECURITY.md). Please read the [community guidelines](CODE_OF_CONDUCT.md).
 
-Historical datasets, official-source hashes, frozen manifests and archived results are immutable. Changes to methods, budgets, prompts, schemas or evaluation rules require a separately versioned configuration and corresponding documentation. Keep natural recovery and controlled repair evidence separate.
+## First change
 
-Do not commit credentials, uploaded inputs, model weights, local indexes, runtime logs or manuscript-management files. Retain upstream license/provenance notices for imported code. Describe the change and the relevant offline checks in a pull request.
+1. Fork the repository and create a branch from `main`. Follow the [Python 3.13 setup](docs/INSTALLATION.md).
+2. Reproduce the issue with a bundled fixture where possible. Add a test for the behavior you change. Register new `tests/test_*.py` modules in one group in [the test runner](scripts/run_release_tests.py).
+3. Run the relevant checks from the repository root. Core tests use `requirements.txt` and need no API key.
 
-The release manifest covers every tracked public file. Maintainers update its checksums when preparing a new version; historical freeze hashes remain independent and immutable. See [release maintenance](docs/RELEASE.md) for packaging and the offline CI scope.
+```bash
+python scripts/run_release_tests.py --group core
+```
 
-For a documentation/test/release-wrapper change, stage intended files, preview `python scripts/update_release_manifest.py`, apply it with `--write`, and stage the updated manifest. The updater enforces historical asset boundaries; do not bypass them. See [release maintenance](docs/RELEASE.md).
+For agent or adapter changes, install the [optional dependencies](docs/INSTALLATION.md) and run `python scripts/run_release_tests.py --group all`.
+
+## Before opening a pull request
+
+Stage the intended files. The manifest covers every tracked path, so documentation and test changes also need updated checksums. Avoid unrelated edits in the working tree.
+
+```bash
+python scripts/update_release_manifest.py
+python scripts/update_release_manifest.py --write
+git add RELEASE_MANIFEST.json
+python scripts/verify_release_assets.py
+git diff --cached --stat
+```
+
+Describe the behavior change, checks run and any new dependencies. Keep keys, uploads, logs, indexes and model weights out of commits. Retain upstream licenses and attribution.
+
+## Research artifacts
+
+Preserve tool names, input types, identity and provenance contracts. A failed tool result must never become a usable downstream artifact. Keep natural recovery and controlled repair evidence separate.
+
+The [release checks](docs/RELEASE.md) protect the archived inputs, source snapshot, results and official baseline files. Discuss a separately versioned configuration before changing a frozen method, prompt, budget or scoring rule.

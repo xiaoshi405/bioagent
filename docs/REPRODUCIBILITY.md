@@ -7,6 +7,8 @@ python scripts/verify_release_assets.py
 python scripts/reproduce_paper_results.py --output outputs/reproduced
 ```
 
+Use a directory under `outputs/` for generated files. Add `--no-plots` to check the data and write the summary without rendering. Each recorded unit must have exactly one matching resource row.
+
 The lightweight reproduction program reconstructs the framework summary counts and bounds from all 4,500 archived analysis rows, verifies plotted repeat rates, checks token aggregates against archived resource rows, and renders the two result plots with the existing plotting routines and palettes. It checks the already-confirmed numerical results; it does not invoke a model or rerun tasks.
 
 `results/framework/main_metrics.csv` contains the three execution endpoints. `run_analysis.csv` supplies their per-run labels. `resource_runs.csv` supplies observed model-token usage and coverage. `paired_effects.csv` retains the question-level paired estimates and recorded intervals. Plot CSVs preserve their actual means and three repeat points.

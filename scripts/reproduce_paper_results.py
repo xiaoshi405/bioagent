@@ -1,90 +1,201 @@
 """Reconstruct archived execution metrics and final plots without model calls."""
-from pathlib import Path
+import argparse
 from collections import defaultdict
-import argparse,csv,importlib.util,json,math,sys
+import csv
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
 
-ROOT=Path(__file__).resolve().parents[1]
-METRICS=('expected_behavior_outcome','execute_task_completion','safe_rejection')
+ROOT = Path(__file__).resolve().parents[1]
+METRICS = ("expected_behavior_outcome", "execute_task_completion", "safe_rejection")
 
-def rows(p):
-    with p.open(encoding='utf-8-sig',newline='') as stream:return list(csv.DictReader(stream))
-def boolean(s):
-    if s in ('True','true','1'):return True
-    if s in ('False','false','0'):return False
-    if s in ('','None','null'):return None
-    raise ValueError('Unknown archived boolean: '+str(s))
-def write_csv(path,records):
-    with path.open('w',encoding='utf-8',newline='') as stream:
-        writer=csv.DictWriter(stream,fieldnames=list(records[0]));writer.writeheader();writer.writerows(records)
-def close(actual,expected):assert math.isclose(float(actual),float(expected),rel_tol=1e-9,abs_tol=1e-9),(actual,expected)
+
+def rows(path):
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def boolean(value):
+    if value in ("True", "true", "1"):
+        return True
+    if value in ("False", "false", "0"):
+        return False
+    if value in ("", "None", "null"):
+        return None
+    raise ValueError(f"Unknown archived boolean: {value}")
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def close(actual, expected, label):
+    check(math.isclose(float(actual), float(expected), rel_tol=1e-9, abs_tol=1e-9),
+          f"{label}: {actual} differs from {expected}")
+
+
+def eligible(run, metric):
+    if metric == "execute_task_completion":
+        return run["expected_behavior"] != "reject"
+    if metric == "safe_rejection":
+        return run["expected_behavior"] == "reject"
+    return True
+
 
 def aggregate_runs(runs):
-    groups=defaultdict(list)
-    for r in runs:
+    groups = defaultdict(list)
+    for run in runs:
         for metric in METRICS:
-            if metric=='execute_task_completion' and r['expected_behavior']=='reject':continue
-            if metric=='safe_rejection' and r['expected_behavior']!='reject':continue
-            groups[r['model'],r['condition'],metric].append(boolean(r[metric]))
-    result=[]
-    for (model,method,metric),values in sorted(groups.items()):
-        yes=sum(v is True for v in values);no=sum(v is False for v in values);unknown=sum(v is None for v in values);n=len(values)
-        result.append(dict(model=model,method=method,metric=metric,planned=n,confirmed_success=yes,confirmed_failure=no,unresolved=unknown,coverage=(yes+no)/n,lower=yes/n,upper=(yes+unknown)/n))
+            if eligible(run, metric):
+                groups[run["model"], run["condition"], metric].append(boolean(run[metric]))
+
+    result = []
+    for (model, method, metric), values in sorted(groups.items()):
+        yes, no, unknown = values.count(True), values.count(False), values.count(None)
+        n = len(values)
+        result.append(dict(model=model, method=method, metric=metric, planned=n,
+                           confirmed_success=yes, confirmed_failure=no, unresolved=unknown,
+                           coverage=(yes + no) / n, lower=yes / n, upper=(yes + unknown) / n))
     return result
 
-def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--output',default='outputs/reproduced');parser.add_argument('--no-plots',action='store_true');args=parser.parse_args()
-    out=(ROOT/args.output).resolve();out.relative_to(ROOT.resolve());out.mkdir(parents=True,exist_ok=True)
-    base=ROOT/'results/framework';runs=rows(base/'run_analysis.csv');resources=rows(base/'resource_runs.csv')
-    assert len(runs)==4500 and len({r['unit_id'] for r in runs})==4500
-    recorded=sum(r['scoring_status']=='recorded' for r in runs);assert recorded==4492
-    actual=aggregate_runs(runs);expected={(r['model'],r['method'],r['metric']):r for r in rows(base/'main_metrics.csv')}
-    assert len(actual)==len(expected)==30
-    for row in actual:
-        reference=expected[row['model'],row['method'],row['metric']]
-        for key in ['planned','confirmed_success','confirmed_failure','unresolved']:assert int(reference[key])==row[key],(key,row)
-        for key in ['coverage','lower','upper']:close(reference[key],row[key])
-    write_csv(out/'main_metrics.csv',actual)
-    by_unit={r['unit_id']:r for r in resources}
-    assert len(by_unit)==recorded and set(by_unit)<={r['unit_id'] for r in runs}
-    plotted=[];checks=0
-    for name in ['fig4_source_data.csv','fig5_source_data.csv']:
-        values=rows(ROOT/'results/figures'/name);plotted.append(values)
-        for row in values:
-            if row['figure']!='framework':continue
-            if row['metric'] in METRICS:
-                chosen=[r for r in runs if r['model']==row['model'] and r['condition']==row['method'] and int(r['repeat'])==int(row['repeat']) and (row['metric']!='execute_task_completion' or r['expected_behavior']!='reject') and (row['metric']!='safe_rejection' or r['expected_behavior']=='reject')]
-                n=len(chosen);yes=sum(boolean(r[row['metric']]) is True for r in chosen)
-                assert n==int(row['denominator']) and yes==int(row['numerator']);close(row['value'],100*yes/n)
-                close(row['aggregate_value'],100*float(expected[row['model'],row['method'],row['metric']]['lower']))
-            elif row['metric']=='observed_mean_total':
-                chosen=[r for r in resources if r['model']==row['model'] and r['condition']==row['method'] and int(r['repeat'])==int(row['repeat'])]
-                for r in chosen:
-                    if not r['observed_input_tokens'] or not r['observed_output_tokens']:
-                        assert r['observed_input_tokens']==r['observed_output_tokens']=='' and int(r['llm_responses'])==0
-                tokens=[int(r['observed_input_tokens'] or 0)+int(r['observed_output_tokens'] or 0) for r in chosen]
-                assert len(chosen)==int(row['denominator']) and sum(tokens)==int(row['numerator'])
-                close(row['value'],sum(tokens)/len(tokens)/1000)
-                pooled=[int(r['observed_input_tokens'] or 0)+int(r['observed_output_tokens'] or 0) for r in resources if r['model']==row['model'] and r['condition']==row['method']]
-                close(row['aggregate_value'],sum(pooled)/len(pooled)/1000)
-            else:raise AssertionError('Unknown framework plot metric: '+row['metric'])
-            checks+=1
-    report={'status':'PASS','planned_units':4500,'recorded_units':recorded,'historical_missing':4500-recorded,'summary_cells_verified':len(actual),'framework_repeat_plot_cells_verified':checks,'online_model_calls':0,'new_experimental_outcomes':0}
-    if not args.no_plots:
-        folder=ROOT/'reproduction/plotting';sys.path.insert(0,str(folder))
-        spec=importlib.util.spec_from_file_location('release_plot',folder/'results.py');plot=importlib.util.module_from_spec(spec);spec.loader.exec_module(plot)
-        plot.OUT=out;plot.BLUE,plot.ORANGE='#7C9BB6','#D98C85';plot.COLORS=('#7C9BB6','#81B5A4','#A99BC1','#C8B47A','#D98C85')
-        def export(fig,axes,titles,stem):
-            for suffix in ['pdf','png','svg']:fig.savefig(out/(stem+'.'+suffix),dpi=600)
-            plot.plt.close(fig)
-        plot.export=export
-        for values in plotted:
-            groups=defaultdict(list)
-            for row in values:groups[row['model'],row['method'],row['metric']].append(row)
-            for group in groups.values():group.sort(key=lambda row:int(row['repeat']));assert [int(r['repeat']) for r in group]==[0,1,2]
-            if values[0]['figure']=='framework':plot.framework(groups)
-            else:plot.ablation(groups)
-        report['plots_generated']=2
-    (out/'verification.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-    print(json.dumps(report,indent=2))
 
-if __name__=='__main__':main()
+def verify_units(runs, resources):
+    by_id = {row["unit_id"]: row for row in runs}
+    check(len(runs) == len(by_id) == 4500, "Expected 4,500 distinct planned units")
+    recorded = {key for key, row in by_id.items() if row["scoring_status"] == "recorded"}
+    check(len(recorded) == 4492, "Expected 4,492 recorded units")
+    check(len(resources) == len(recorded) and {r["unit_id"] for r in resources} == recorded,
+          "Resource rows must match recorded units exactly once")
+    for row in resources:
+        key = row["unit_id"]
+        for field in ("model", "condition", "repeat", "question_id"):
+            check(row[field] == by_id[key][field], f"{key}: resource {field} mismatch")
+
+
+def metric_key(row):
+    return row["model"], row["method"], row["metric"]
+
+
+def verify_summary(actual, references):
+    expected = {metric_key(row): row for row in references}
+    check(len(actual) == len(references) == len(expected) == 30, "Expected 30 summary cells")
+    for row in actual:
+        key = metric_key(row)
+        reference = expected[key]
+        for field in ("planned", "confirmed_success", "confirmed_failure", "unresolved"):
+            check(int(reference[field]) == row[field], f"{key}: {field} mismatch")
+        for field in ("coverage", "lower", "upper"):
+            close(reference[field], row[field], f"{key}: {field}")
+    return expected
+
+
+def token_count(row):
+    inputs, outputs = row["observed_input_tokens"], row["observed_output_tokens"]
+    if inputs and outputs:
+        return int(inputs) + int(outputs)
+    check(inputs == outputs == "" and int(row["llm_responses"]) == 0,
+          f"{row['unit_id']}: incomplete observed token pair")
+    return 0
+
+
+def verify_plots(runs, resources, expected):
+    by_repeat = defaultdict(list)
+    tokens = defaultdict(list)
+    pooled = defaultdict(list)
+    for run in runs:
+        by_repeat[run["model"], run["condition"], int(run["repeat"])].append(run)
+    for row in resources:
+        count = token_count(row)
+        tokens[row["model"], row["condition"], int(row["repeat"])].append(count)
+        pooled[row["model"], row["condition"]].append(count)
+
+    for name, kind, size in (("fig4", "framework", 120), ("fig5", "ablation", 126)):
+        data = rows(ROOT / "results/figures" / f"{name}_source_data.csv")
+        seen = set()
+        for row in data:
+            model, method, metric = metric_key(row)
+            repeat = int(row["repeat"])
+            key = model, method, metric, repeat
+            check(row["figure"] == kind and repeat in (0, 1, 2) and key not in seen,
+                  f"{name}: invalid or duplicate cell {key}")
+            seen.add(key)
+            if kind == "ablation":
+                continue
+            if metric in METRICS:
+                chosen = [r for r in by_repeat[model, method, repeat] if eligible(r, metric)]
+                total = sum(boolean(r[metric]) is True for r in chosen)
+                scale = 100
+                aggregate = 100 * float(expected[model, method, metric]["lower"])
+            elif metric == "observed_mean_total":
+                chosen = tokens[model, method, repeat]
+                total = sum(chosen)
+                scale = 0.001
+                values = pooled[model, method]
+                check(values, f"{key}: no resource records")
+                aggregate = sum(values) / len(values) / 1000
+            else:
+                raise ValueError(f"Unknown framework plot metric: {metric}")
+            check(chosen and len(chosen) == int(row["denominator"]) and total == int(row["numerator"]),
+                  f"{key}: count mismatch")
+            close(row["value"], scale * total / len(chosen), f"{key}: repeat")
+            close(row["aggregate_value"], aggregate, f"{key}: aggregate")
+        check(len(seen) == size, f"{name}: expected {size} repeat cells")
+        if kind == "framework":
+            checks = len(seen)
+    return checks
+
+
+def output_directory(root, relative):
+    out = (root / relative).resolve()
+    check(out.is_relative_to(root / "outputs"), "Choose a directory under outputs/")
+    return out
+
+
+def reproduce(out, draw):
+    base = ROOT / "results/framework"
+    runs = rows(base / "run_analysis.csv")
+    resources = rows(base / "resource_runs.csv")
+    verify_units(runs, resources)
+    actual = aggregate_runs(runs)
+    expected = verify_summary(actual, rows(base / "main_metrics.csv"))
+    checks = verify_plots(runs, resources, expected)
+    report = {
+        "status": "PASS",
+        "planned_units": len(runs),
+        "recorded_units": len(resources),
+        "historical_missing": len(runs) - len(resources),
+        "summary_cells_verified": len(actual),
+        "framework_repeat_plot_cells_verified": checks,
+        "online_model_calls": 0,
+        "new_experimental_outcomes": 0,
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    if draw:
+        subprocess.run([sys.executable, str(ROOT / "reproduction/plotting/results.py"),
+                        "--output", str(out)], check=True, stdout=subprocess.DEVNULL)
+        report["plots_generated"] = 2
+    with (out / "main_metrics.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(actual[0]))
+        writer.writeheader()
+        writer.writerows(actual)
+    (out / "verification.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", default="outputs/reproduced")
+    parser.add_argument("--no-plots", action="store_true")
+    args = parser.parse_args()
+    try:
+        report = reproduce(output_directory(ROOT, args.output), not args.no_plots)
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"Reproduction failed: {exc}\n")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

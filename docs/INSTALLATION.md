@@ -29,7 +29,7 @@ This path needs no API key, embedding model, background service or model request
 python -m uvicorn ToolsAgent.ToolsFuns.Biology.main:app --host 127.0.0.1 --port 8000
 ```
 
-API documentation: **http://127.0.0.1:8000/docs**. To use the bundled toxicity reference with this service, copy `example.env` to `.env` first. Its `TOXIN_PROTEIN=data/toxin_protein.csv` setting enables the existing local similarity tool. / 工具文档见该地址；毒性相似性工具需要示例配置中的 CSV 路径。
+API documentation: **http://127.0.0.1:8000/docs**. To use the bundled toxicity reference with this service, run `python scripts/init_env.py` first. Its `TOXIN_PROTEIN=data/toxin_protein.csv` setting enables the existing local similarity tool. / 工具文档见该地址；毒性相似性工具需要示例配置中的 CSV 路径。
 
 ## 3. Full agent and web interface / 完整 Agent 与网页
 
@@ -41,10 +41,10 @@ python -m pip install -r requirements-agent.txt
 python -m pip check
 ```
 
-**First setup only:** copy `example.env` to `.env`. Do not overwrite a working configuration. / 仅在首次配置时复制，避免覆盖已有密钥。
+Create `.env` from `example.env`. Existing settings are preserved. / 从模板创建配置文件，已有的 `.env` 不会被覆盖。
 
 ```bash
-python -c "import shutil; shutil.copyfile('example.env', '.env')"
+python scripts/init_env.py
 ```
 
 Edit `.env`:

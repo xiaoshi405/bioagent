@@ -2,13 +2,13 @@
 
 **English | [简体中文](README.zh-CN.md)**
 
-BioAgent controls scientific object identity and provenance at runtime. A request-scoped artifact pool binds tool inputs to their source objects; complete-plan validation checks the workflow before execution; deterministic recovery inserts uniquely authorized bridges or prunes redundant invalid steps. Model replanning is an optional follow-up to deterministic runtime control.
+A FASTA file contains two records. The user asks for `protein_b`. How can a downstream tool tell which record supplied its input sequence?
 
-This repository contains the protein-tool execution layer, the frozen BioToolEval benchmark, adapters for ReAct, CodeAct, SciToolAgent and Biomni-A1, and an offline evidence package for the accompanying manuscript.
+BioAgent binds each tool input to a typed object with an identity and source. It validates the plan before execution and can insert a uniquely authorized conversion or prune a redundant invalid step. Model replanning is optional.
+
+[Offline example](examples/offline_identity.py) · [Installation](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [Reproduce results](docs/REPRODUCIBILITY.md) · [Contribute](CONTRIBUTING.md)
 
 [![Offline checks](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml)
-
-The software release is **v0.1.0**. See [installation](docs/INSTALLATION.md), [reproduction](docs/REPRODUCIBILITY.md) and [release notes](docs/RELEASE_NOTES_v0.1.0.md).
 
 ## Download and start offline
 
@@ -19,23 +19,39 @@ git clone https://github.com/xiaoshi405/bioagent.git
 cd bioagent
 ```
 
-The lightweight path runs without a model key, embedding download, or paid API call. Python 3.13 was used for the local release checks; the historical experiment environment is recorded in `results/environment/frozen_external_packages.json`.
+Use **Python 3.13**. Installation downloads the dependencies. The examples then run offline without API keys, model weights or background services.
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
+```
+
+Activate with `.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .venv/bin/activate` on Linux/macOS. If PowerShell blocks activation, replace `python` below with `.venv\Scripts\python.exe`.
+
+```bash
 python -m pip install -r requirements.txt
-python scripts/verify_release_assets.py
 python scripts/check_environment.py --mode core
 python examples/offline_identity.py
+```
+
+The [fixture](tests/fixtures/fasta/multi_protein.fasta) contains two sequences of equal length. Look for these three cases in the output.
+
+| Request | GRAVY | Execution |
+|---|---:|---|
+| `protein_a` | −0.49 | The downstream input matches the selected sequence. |
+| `protein_b` | −0.57 | Switching records changes the result. |
+| `protein_b` with an unknown source | — | Execution stops with an empty `called_tools` list. |
+
+### Verify the source and reproduce the figures
+
+These commands check the release files, exercise the local API and reconstruct results from archived records.
+
+```bash
+python scripts/verify_release_assets.py
 python examples/offline_api.py
 python scripts/reproduce_paper_results.py --output outputs/reproduced
 ```
 
-If PowerShell blocks activation, use `.venv\Scripts\python.exe` directly instead of `python`; no execution-policy change is needed.
-
-The identity example uses the supplied multi-record FASTA fixture and real selection/GRAVY tools. Result reproduction reads archived per-run labels and recorded token counts. It performs no model calls and generates no new experimental outcomes.
+Check `outputs/reproduced/` for `main_metrics.csv`, `verification.json` and two figures in PDF, SVG and PNG. Pass `--no-plots` for data checks alone.
 
 ## Runtime and optional agent interface
 
@@ -50,9 +66,10 @@ For the full agent and web interface, install the optional dependencies. A CPU-o
 ```bash
 python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements-agent.txt
+python scripts/init_env.py
 ```
 
-On the first setup, copy `example.env` to `.env` (do not overwrite an existing configuration). Set `API_KEY`, `API_BASE` and `MODEL_NAME` for your own OpenAI-compatible provider. The backend reads these values from `.env`; the web interface does not override them.
+The initializer copies `example.env` to `.env` on first use and preserves existing settings. Set `API_KEY`, `API_BASE` and `MODEL_NAME` for your own OpenAI-compatible provider. The backend reads these values from `.env`; the web interface does not override them.
 
 The retrieval model is [BAAI/bge-small-zh](https://huggingface.co/BAAI/bge-small-zh), matching the archived model family. Download its complete snapshot, or point `BGE_MODEL_PATH` to an existing local copy:
 
@@ -81,7 +98,7 @@ Natural recovery and the controlled bridge suite are separate evidence sources. 
 
 See [reproduction](docs/REPRODUCIBILITY.md) for the evidence levels, frozen code/input verification, offline table/plot reconstruction and instructions for a separately versioned new run.
 
-The [scoring guide](docs/SCORING.md) describes the execution and correctness labels. Original frozen sources are kept in `reproduction/frozen_source.zip`; the working code uses shorter English comments and docstrings.
+The [scoring guide](docs/SCORING.md) describes the execution and correctness labels. Original frozen sources are kept in `reproduction/frozen_source.zip`.
 
 ## Main modules
 
@@ -103,4 +120,6 @@ BioAgent derives from [SciToolAgent](https://github.com/HICAI-ZJU/SciToolAgent).
 
 The root MIT license retains the original copyright. Each vendored component retains its own license, including Biomni's Apache-2.0 license. Biological source data retain their recorded database terms; see [data sources](docs/DATA_SOURCES.md).
 
-Use `CITATION.cff` to cite the software and its upstream work. Manuscript metadata are not presented as an accepted or published journal article. See [release checks](docs/RELEASE.md) and [changelog](CHANGELOG.md) for the packaged version and maintenance workflow.
+Cite the software and upstream work using [CITATION.cff](CITATION.cff). See [release checks](docs/RELEASE.md) and [changelog](CHANGELOG.md) for the packaged version and maintenance workflow.
+
+Software version [0.1.0](docs/RELEASE_NOTES_v0.1.0.md) · [Report an issue](https://github.com/xiaoshi405/bioagent/issues/new/choose) · [Security](SECURITY.md)
