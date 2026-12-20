@@ -2,13 +2,16 @@
 
 **English | [简体中文](README.zh-CN.md)**
 
-A FASTA file contains two records. The user asks for `protein_b`. How can a downstream tool tell which record supplied its input sequence?
+BioAgent is a runtime for protein tool-using agents. A model proposes a plan. The runtime checks which object each step will use and where it came from before calling any tools. The repository includes **20 tools**, **150 BioToolEval tasks** and an offline workflow for reproducing the paper figures.
 
-BioAgent binds each tool input to a typed object with an identity and source. It validates the plan before execution and can insert a uniquely authorized conversion or prune a redundant invalid step. Model replanning is optional.
-
-[Offline example](examples/offline_identity.py) · [Installation](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [Reproduce results](docs/REPRODUCIBILITY.md) · [Contribute](CONTRIBUTING.md)
+[Quick start](#download-and-start-offline) · [Docker](docs/DOCKER.md) · [Installation](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [Reproduction](docs/REPRODUCIBILITY.md) · [Contribute](CONTRIBUTING.md)
 
 [![Offline checks](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml)
+[![Container checks](https://github.com/xiaoshi405/bioagent/actions/workflows/containers.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/containers.yml)
+
+![BioAgent binds inputs, validates dependencies, checks repairs and registers successful tool outputs](docs/assets/architecture.svg)
+
+The runtime can insert a uniquely authorized conversion or prune a redundant invalid step. It rechecks the repaired plan before execution. Model replanning is optional.
 
 ## Download and start offline
 
@@ -30,16 +33,14 @@ Activate with `.venv\Scripts\Activate.ps1` in Windows PowerShell or `source .ven
 ```bash
 python -m pip install -r requirements.txt
 python scripts/check_environment.py --mode core
-python examples/offline_identity.py
+python examples/offline_identity.py --html
 ```
 
-The [fixture](tests/fixtures/fasta/multi_protein.fasta) contains two sequences of equal length. Look for these three cases in the output.
+Open `outputs/identity/index.html` to explore three local runs. Both records in the [FASTA fixture](tests/fixtures/fasta/multi_protein.fasta) have the same length. Switch between `protein_a` and `protein_b` to see their GRAVY scores (−0.49 and −0.57). Select **Invalid source** to see why validation stopped the plan before any tool ran.
 
-| Request | GRAVY | Execution |
-|---|---:|---|
-| `protein_a` | −0.49 | The downstream input matches the selected sequence. |
-| `protein_b` | −0.57 | Switching records changes the result. |
-| `protein_b` with an unknown source | — | Execution stops with an empty `called_tools` list. |
+![Offline trace showing the selected sequence artifact_0004 flowing into compute_gravy](docs/assets/identity.png)
+
+The initial plan contained just `compute_gravy`. The runtime added parsing and record selection. Follow `artifact_0004` from the selector output to the input of the final tool. Omit `--html` for JSON output.
 
 ### Verify the source and reproduce the figures
 

@@ -23,7 +23,7 @@ FIXTURE = ROOT / "tests" / "fixtures" / "fasta" / "multi_protein.fasta"
 COLLECTION_TYPE = "protein sequence collection"
 
 
-async def run_case(record_id: str, *, corrupt_source: bool = False) -> dict:
+async def run_case(record_id: str, *, corrupt_source: bool = False, trace: bool = False) -> dict:
     initial = build_initial_artifacts(
         f"Compute GRAVY for record_id={record_id}", [str(FIXTURE)]
     )
@@ -55,6 +55,14 @@ async def run_case(record_id: str, *, corrupt_source: bool = False) -> dict:
         raise AssertionError(tool)
 
     result = await execute_structured_plan(plan, initial["artifacts"], runner=runner)
+    details = {}
+    if trace:
+        details = {
+            "initial_plan": prepared["plan_before"],
+            "repaired_plan": prepared["plan_after"],
+            "executed_steps": result["executed_steps"],
+            "issues": [item["code"] for item in result.get("issues", [])],
+        }
     if corrupt_source:
         assert result["status"] == "error"
         assert "select_fasta_record" not in observed
@@ -62,6 +70,7 @@ async def run_case(record_id: str, *, corrupt_source: bool = False) -> dict:
         assert not result["completed"]
         return {
             "requested_record": record_id,
+            **details,
             "source_reference": "nonexistent_source",
             "completed": False,
             "called_tools": observed,
@@ -77,15 +86,19 @@ async def run_case(record_id: str, *, corrupt_source: bool = False) -> dict:
     actual = result["tool_results"][2]["result"]["gravy"]
     expected = compute_gravy(oracle["sequence"])["gravy"]
     assert selected == oracle["sequence"] and actual == expected
-    assert result["executed_steps"][2]["input_artifact_ids"][AMINO_ACID_SEQUENCE] == \
-        result["executed_steps"][1]["output_artifact_ids"][0]
+    same_artifact = (
+        result["executed_steps"][2]["input_artifact_ids"][AMINO_ACID_SEQUENCE]
+        == result["executed_steps"][1]["output_artifact_ids"][0]
+    )
+    assert same_artifact
     return {
         "requested_record": record_id,
-        "selected_record_matches_gold": True,
+        **details,
+        "selected_record_matches_gold": selected == oracle["sequence"],
         "sequence_length": len(selected),
         "gravy": actual,
-        "gravy_matches_gold": True,
-        "downstream_artifact_matches_selector_output": True,
+        "gravy_matches_gold": actual == expected,
+        "downstream_artifact_matches_selector_output": same_artifact,
         "completed": True,
     }
 

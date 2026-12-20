@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="354" viewBox="0 0 1100 354" role="img" aria-labelledby="title desc">
+  <title id="title">BioAgent execution architecture</title>
+  <desc id="desc">The planner proposes tools. The runtime binds inputs and validates the plan, rechecking any repair. Only a valid plan can execute. Successful outputs return to the same request's artifact pool.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#447489" d="M0 0 6 3 0 6Z"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#143448;font-size:17px}
+      .heading{font-size:20px;font-weight:bold}
+      .stage{font-size:14px;letter-spacing:1.6px;font-weight:bold;fill:#506e82}
+      .body{fill:#486275;font-size:16px}
+      .route{stroke:#447489;stroke-width:2;fill:none;marker-end:url(#arrow)}
+      .teal{fill:#006b62;font-weight:bold}
+    </style>
+  </defs>
+  <rect width="1100" height="354" rx="14" fill="#f3f7f9"/>
+  <rect x="295" y="20" width="490" height="299" rx="12" fill="#e1f1ef" stroke="#abd3ce"/>
+  <text class="stage" x="30" y="52">01   PLANNING</text>
+  <text class="stage" x="317" y="52">02   TYPE-SAFE RUNTIME</text>
+  <text class="stage" x="843" y="52">03   EXECUTION</text>
+  <g fill="#fff" stroke="#c7d7e1" stroke-width="1.5">
+    <rect x="29" y="74" width="222" height="98" rx="9"/>
+    <rect x="29" y="212" width="222" height="87" rx="9" fill="#fff6de" stroke="#ead7a4"/>
+    <rect x="317" y="74" width="201" height="98" rx="9"/>
+    <rect x="555" y="74" width="217" height="98" rx="9"/>
+    <rect x="317" y="212" width="201" height="87" rx="9"/>
+    <rect x="555" y="212" width="217" height="87" rx="9"/>
+    <rect x="843" y="74" width="228" height="98" rx="9" fill="#123d50" stroke="#123d50"/>
+    <rect x="843" y="212" width="228" height="87" rx="9"/>
+  </g>
+  <g text-anchor="middle">
+    <text class="heading" x="140" y="113">LLM planner</text>
+    <text class="body" x="140" y="142">Propose a tool plan</text>
+    <text class="heading" x="140" y="249">Request</text>
+    <text class="body" x="140" y="276">Files and identifiers</text>
+    <text class="heading" x="417" y="113">Bind inputs</text>
+    <text class="body" x="417" y="142">Type, identity, source</text>
+    <text class="heading" x="664" y="113">Validate plan</text>
+    <text class="body" x="664" y="142">Check dependencies</text>
+    <text class="heading teal" x="417" y="249">Artifact pool</text>
+    <text class="body" x="417" y="276">Scoped to one request</text>
+    <text class="heading" x="664" y="249">Repair</text>
+    <text class="body" x="664" y="276">Bridge or prune</text>
+    <text class="heading" x="957" y="113" style="fill:white">Registered tools</text>
+    <text x="957" y="142" style="fill:#c0e0e5">Execute bound steps</text>
+    <text class="heading" x="957" y="249">Result and trace</text>
+    <text class="body" x="957" y="276">Outputs with lineage</text>
+    <text class="teal" x="807" y="110">Valid</text>
+    <text class="body" x="666" y="198">Recheck</text>
+    <text class="body" x="690" y="340">Register successful outputs</text>
+  </g>
+  <path class="route" d="M140 212V173"/>
+  <path class="route" d="M251 124H316"/>
+  <path class="route" d="M251 256H316"/>
+  <path class="route" d="M417 212V173"/>
+  <path class="route" d="M518 124H554"/>
+  <path class="route" d="M601 172V211"/>
+  <path class="route" d="M727 212V173"/>
+  <path class="route" d="M772 124H842"/>
+  <path class="route" d="M957 172V211"/>
+  <path class="route" d="M957 299V310H417V300"/>
+</svg>

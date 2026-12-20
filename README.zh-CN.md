@@ -2,13 +2,16 @@
 
 **[English](README.md) | 简体中文**
 
-给定一个包含多条记录的 FASTA 文件，用户指定了 `protein_b`。下一步工具如何确认它收到的序列确实来自这条记录？
+BioAgent 为蛋白质分析智能体提供工具执行层。模型提出计划，运行时检查每一步使用的对象、身份和来源，再调用注册工具。项目包含 **20 个工具**、**150 道 BioToolEval 任务**和可离线复现的论文结果。
 
-BioAgent 在执行前检查工具计划，把每一步的输入绑定到带有类型、身份和来源的对象。运行时可以为缺失的步骤插入唯一获准的转换，也可以剪除冗余的无效步骤。也可以按需启用模型重规划。
+[快速上手](#下载并运行离线示例) · [Docker](docs/DOCKER.md) · [完整安装](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [结果复现](docs/REPRODUCIBILITY.md) · [参与贡献](CONTRIBUTING.md)
 
-[离线示例](examples/offline_identity.py) · [完整安装](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [复现结果](docs/REPRODUCIBILITY.md) · [参与贡献](CONTRIBUTING.md)
+[![Offline checks](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml)
+[![Container checks](https://github.com/xiaoshi405/bioagent/actions/workflows/containers.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/containers.yml)
 
-[![离线检查](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml)
+![BioAgent 架构图，展示对象绑定、执行前验证、确定性修复以及执行结果回写](docs/assets/architecture.svg)
+
+当计划缺少必要步骤时，运行时可以插入唯一获准的转换，或剪除冗余的无效步骤。修复后重新验证，未通过的计划不会执行。模型重规划可按需启用。
 
 ## 下载并运行离线示例
 
@@ -30,16 +33,14 @@ python -m venv .venv
 ```bash
 python -m pip install -r requirements.txt
 python scripts/check_environment.py --mode core
-python examples/offline_identity.py
+python examples/offline_identity.py --html
 ```
 
-[示例文件](tests/fixtures/fasta/multi_protein.fasta)包含两条长度相同的序列。运行后，检查输出中的三个案例。
+打开 `outputs/identity/index.html`，切换查看三次本地运行的真实轨迹。[示例 FASTA](tests/fixtures/fasta/multi_protein.fasta) 中的两条序列长度相同。选择 `protein_a` 时 GRAVY 为 −0.49，选择 `protein_b` 时为 −0.57。切换到 **Invalid source** 可查看来源无效时的执行前拦截，工具调用数为零。
 
-| 请求 | GRAVY | 执行情况 |
-|---|---:|---|
-| `protein_a` | −0.49 | 下游使用选中记录的序列 |
-| `protein_b` | −0.57 | 切换记录后结果随之改变 |
-| `protein_b`，来源不存在 | — | 执行前停止，`called_tools` 为空 |
+![离线运行截图，选择器输出的 artifact_0004 进入 compute_gravy](docs/assets/identity.png)
+
+图中初始计划只包含 `compute_gravy`。运行时补入解析与选择步骤，随后把选中序列的 `artifact_0004` 交给下游。省略 `--html` 可在终端查看 JSON。
 
 ### 验证源码和复现图表
 

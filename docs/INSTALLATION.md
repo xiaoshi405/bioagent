@@ -2,6 +2,8 @@
 
 Run every command from the repository root. The supported, verified setup uses Python 3.13 and a fresh virtual environment. See [English README](../README.md) or [中文 README](../README.zh-CN.md) for the project overview.
 
+For container setup, see [Docker](DOCKER.md). / 使用容器运行请参阅 [Docker 部署](DOCKER.md)。
+
 ## 1. Lightweight offline environment / 轻量离线环境
 
 ```bash

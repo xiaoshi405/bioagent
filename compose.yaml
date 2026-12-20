@@ -1,0 +1,42 @@
+services:
+  offline:
+    build:
+      context: .
+      target: offline
+    network_mode: none
+    user: "${BIOAGENT_UID:-10001}"
+    environment:
+      LOG_DIR: /tmp/bioagent-logs
+      MPLCONFIGDIR: /tmp/matplotlib
+    volumes:
+      - ./outputs:/opt/bioagent/outputs
+
+  agent:
+    profiles: [agent]
+    build:
+      context: .
+      target: agent
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BGE_MODEL_PATH: /models/bge
+      PERSIST_DIR: state/storage
+      UPLOAD_DIR: uploads
+      LOG_DIR: logs
+      BIO_API_BASE: http://127.0.0.1:8000
+      BIO_API_PORT: "8000"
+      SERVER_PORT: "50005"
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - type: bind
+        source: ./bge_model
+        target: /models/bge
+        read_only: true
+        bind:
+          create_host_path: false
+      - index:/opt/bioagent/state
+volumes:
+  index:

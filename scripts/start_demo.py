@@ -55,6 +55,8 @@ def stop_owned(children):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--web-host", choices=["127.0.0.1", "0.0.0.0"], default="127.0.0.1",
+                        help="Use 0.0.0.0 only inside a container with a loopback host mapping.")
     parser.add_argument("--web-port", type=int, default=8501)
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
@@ -88,7 +90,7 @@ def main():
                    "--host", "127.0.0.1", "--port", str(cfg.SERVER_PORT)],
          f"http://127.0.0.1:{cfg.SERVER_PORT}/api/runtime-info"),
         ("web", [sys.executable, "-m", "streamlit", "run", str(ROOT / "web_demo.py"),
-                 "--server.address", "127.0.0.1", "--server.port", str(args.web_port),
+                 "--server.address", args.web_host, "--server.port", str(args.web_port),
                  "--server.headless", "true", "--browser.gatherUsageStats", "false"],
          f"http://127.0.0.1:{args.web_port}/_stcore/health"),
     ]

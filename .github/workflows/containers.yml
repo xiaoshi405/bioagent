@@ -1,0 +1,33 @@
+name: Container checks
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - name: Validate Compose and build the offline image
+        run: |
+          docker compose --profile agent config --quiet
+          docker compose build offline
+          mkdir -p outputs
+          echo "BIOAGENT_UID=$(id -u)" >> "$GITHUB_ENV"
+      - name: Run with networking disabled
+        run: |
+          docker compose run --rm offline python examples/offline_identity.py --html
+          test -s outputs/identity/index.html
+          docker compose run --rm offline python examples/offline_api.py
+          docker compose run --rm offline python scripts/reproduce_paper_results.py
+          test -s outputs/reproduced/verification.json
+          docker compose run --rm offline python -c "import os; from pathlib import Path; assert os.getuid() != 0 and not Path('.env').exists()"
+      - name: Check CPU agent imports without a provider or weights
+        run: |
+          docker build --target agent -t bioagent:check .
+          docker run --rm --network none -e API_KEY=offline-placeholder -e MODEL_NAME=offline bioagent:check python scripts/start_agent.py --check-only

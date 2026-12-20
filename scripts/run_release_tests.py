@@ -13,7 +13,7 @@ GROUPS = {
     "core": (
         "artifact_pool type_checker structured_plan initial_artifacts typed_executor "
         "fasta_analysis tool_parameters topology_v2_tools tool_request_guard "
-        "release_maintenance source_provenance release_checks"
+        "release_maintenance source_provenance release_checks identity_demo"
     ).split(),
     "runtime": (
         "typed_planning_runtime hierarchical_recovery controlled_repair controlled_repair_v2 "

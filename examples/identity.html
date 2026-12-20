@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BioAgent · Record identity</title>
+<style>
+*{box-sizing:border-box}
+body{--ink:#172e42;--muted:#526a7e;--accent:#086966;--line:#d8e2e8;margin:0;color:var(--ink);background:#f4f7f9;font:16px/1.5 system-ui,sans-serif}
+main,header{width:min(1080px,93%);margin:auto}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{height:74px;border-bottom:1px solid var(--line);font-size:15px;color:var(--muted)}
+strong{font-size:22px;color:var(--ink);letter-spacing:-.7px}
+strong span{color:var(--accent)}
+h1{font-size:34px;letter-spacing:-1.3px;line-height:1.2;margin:0 0 7px}
+p{margin:0;color:var(--muted)}
+nav{margin:30px 0 24px}
+.controls{display:flex;flex-wrap:wrap;gap:5px}
+button{border:1px solid var(--line);color:var(--ink);background:white;border-radius:7px;padding:10px 15px;font:600 15px system-ui;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+section{background:white;border:1px solid var(--line);border-radius:12px;padding:24px 28px}
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;background:#10394a;color:white;border:0;margin-bottom:16px}
+.summary>div+div{border-left:1px solid #406171;padding-left:28px}
+small{font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#add2d8}
+b{display:block;font-size:26px;letter-spacing:-.5px;margin:3px 0;overflow-wrap:anywhere}
+.summary span{color:#d3e2e7;font-size:15px}
+.summary b:last-of-type{line-height:1.4}
+.summary div:last-child b{color:#88ead0}
+.summary.blocked div:last-child b{color:#ffcb98}
+h2{font-size:20px;letter-spacing:-.4px;margin:0}
+code{font:15px Consolas,monospace}
+#plan{color:var(--muted)}
+.step{display:grid;grid-template-columns:42px minmax(265px,1fr) 1.15fr 84px;gap:12px;align-items:center;padding:17px 0;border-top:1px solid var(--line)}
+#steps{margin:18px 0 0}
+.index{border-radius:50%;width:32px;height:32px;display:grid;place-items:center;background:#edf3f7;color:#33546f;font-weight:600}
+.step span{font-size:14px;color:var(--muted)}
+.step code{font-size:16px;font-weight:600}
+.step div span{display:block;margin-top:3px}
+.step em{font:600 14px system-ui;text-align:right;color:var(--accent)}
+.flow{color:#34516b;font-family:Consolas,monospace;overflow-wrap:anywhere}
+#note{background:#e8f6f1;color:#07695e;padding:13px 16px;border-radius:6px;overflow-wrap:anywhere}
+#note.blocked{background:#fff1e0;color:#884514;margin-top:20px}
+footer{padding:17px 0 26px;color:var(--muted);font-size:14px}
+@media(max-width:850px){.step{grid-template-columns:32px 1fr auto}.flow{grid-column:2;grid-row:2}.step em{grid-column:3;grid-row:1}.summary{grid-template-columns:1fr;gap:14px}.summary>div+div{padding:10px 0 0;border-left:0;border-top:1px solid #406171}section{padding:18px}.step code{overflow-wrap:anywhere}button{padding:8px}header{height:auto;padding:16px 0}h1{font-size:28px}}
+@media(max-width:490px){.step{grid-template-columns:28px minmax(0,1fr)}.step em{grid-column:2;grid-row:3;text-align:left}.step code{font-size:14px}button{font-size:14px}}
+</style>
+</head>
+<body>
+<header><strong>Bio<span>Agent</span></strong><span>Offline example &nbsp; / &nbsp; Record identity</span></header>
+<main>
+<nav>
+<div><h1>One file, two records</h1><p id="file"></p></div>
+<div class="controls" aria-label="Select a recorded run"></div>
+</nav>
+<div aria-live="polite">
+<section class="summary">
+<div><small>Requested record</small><b id="record"></b><span id="length"></span></div>
+<div><small>GRAVY score</small><b id="score"></b><span>Mean hydropathy</span></div>
+<div><small>Execution</small><b id="state"></b><span id="calls"></span></div>
+</section>
+<section>
+<div class="row"><h2>Execution trace</h2><div id="plan">Initial plan &nbsp; <code></code></div></div>
+<div id="steps"></div><div id="note"></div>
+</section>
+</div>
+<footer>Local fixture &nbsp;·&nbsp; Select a run to inspect its recorded artifact IDs. No model or network requests.</footer>
+</main>
+<script type="application/json" id="data">__TRACE_DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById("data").textContent);
+const el = selector => document.querySelector(selector);
+const text = (selector, value) => { el(selector).textContent = value; };
+text("#file", data.file + "   /   Multi-record FASTA");
+function render(run) {
+  const ok = run.completed;
+  text("#record", run.requested_record);
+  text("#length", ok ? run.sequence_length + " amino acids" : "Unresolved source");
+  text("#score", ok ? run.gravy.toFixed(2) : "—");
+  text("#state", ok ? "Completed" : "Blocked");
+  text("#calls", ok ? run.executed_steps.length + " successful steps" : run.called_tools.length + " tools called");
+  text("#plan code", run.initial_plan.join(" → "));
+  el(".summary").classList.toggle("blocked", !ok);
+  el("#note").classList.toggle("blocked", !ok);
+  el("#steps").replaceChildren();
+  run.executed_steps.forEach((step, index) => {
+    const row = document.createElement("div");
+    row.className = "step";
+    row.innerHTML = '<div class="index"></div><div><code></code><span></span></div><div class="flow"></div><em></em>';
+    row.querySelector(".index").textContent = index + 1;
+    row.querySelector("code").textContent = step.tool_name;
+    row.querySelector("span").textContent = step.inserted_by_repair ? "Inserted by deterministic repair" : "Original plan";
+    row.querySelector(".flow").textContent = Object.values(step.input_artifact_ids).join(" + ") + " → " + step.output_artifact_ids.join(", ");
+    row.querySelector("em").textContent = step.status;
+    el("#steps").append(row);
+  });
+  text("#note", ok ? run.executed_steps[1].output_artifact_ids[0] + " carries the selected sequence from " + run.requested_record + " into compute_gravy." : run.issues.join(", ") + " · The selector refers to " + run.source_reference + ". Validation stops the plan before execution.");
+  [...el(".controls").children].forEach((button, i) => button.setAttribute("aria-pressed", String(data.cases[i] === run)));
+}
+data.cases.forEach(run => {
+  const button = document.createElement("button");
+  button.textContent = run.source_reference ? "Invalid source" : run.requested_record;
+  button.onclick = () => render(run);
+  el(".controls").append(button);
+});
+render(data.cases[1]);
+</script>
+</body>
+</html>

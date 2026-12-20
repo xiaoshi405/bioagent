@@ -1,20 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
+- Add an offline HTML trace viewer, a runtime diagram and a screenshot from the bundled FASTA example.
+- Provide Docker Compose targets for offline examples and the local web agent.
 - Show the expected offline example output in both READMEs and preserve existing settings during setup.
 - Check test registration, resource IDs and archived counts even under optimized Python.
 - Use the standalone plotter for reproduction and keep generated reports under `outputs/`.
 - Verify extracted source packages in CI and pin the workflow actions.
 - Run all offline regression groups in a separate Windows CI job without model weights.
 - Add community guidelines and a feature request form.
-
-## 0.1.0
-
 - Remove an unused response parser, superseded plotting scripts and development handoff notes.
 - Shorten comments and docstrings in the working code; preserve the original frozen sources in a separate snapshot.
 - Use one standalone plotting script and an English analysis report with computed counts.
-- Prepare the first versioned source package with bilingual documentation and a draft release.
+- Prepare the first versioned source package with bilingual documentation.
 - Add a manifest maintenance command that protects historical code, data and official sources.
 - Add contribution templates, reviewed secret-scanning configuration and source/data notices.
 - Provide separate English and Chinese READMEs and complete installation instructions.
