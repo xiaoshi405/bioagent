@@ -115,14 +115,14 @@
     "README.md": {
       "source": "docs/open_source_release/assets/README.md",
       "source_sha256": "ed31b820ca13dab3fba942371adc95906369831e84fc8f5b0da414c17bf5df30",
-      "sha256": "6e8099c27c956c75036cf70dcd32d4e600e6a1cfa7421f3ce06d266eec792e98",
+      "sha256": "4f8a71e6c6893ada171faf715003f466f220361c1000c9196461b6e6f8deb137",
       "mode": "public_maintenance",
       "reason": "reviewed source documentation and release maintenance"
     },
     "README.zh-CN.md": {
       "source": "docs/open_source_release/assets/README.zh-CN.md",
       "source_sha256": "193d17139b7e27fdaa7fccf8b2c6186d383631392abb862ec4155899fb23dbb4",
-      "sha256": "e7c633ac9b5f5be7116cce01ae626b604430871e4daa72c84bf48cc26914e74c",
+      "sha256": "f5f0d4c70a65e82798317205ee649f2ec57b50d3e6875d6f83d7dc740a2674cc",
       "mode": "public_maintenance",
       "reason": "reviewed source documentation and release maintenance"
     },

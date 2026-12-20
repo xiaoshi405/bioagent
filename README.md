@@ -4,8 +4,12 @@
 
 BioAgent is a runtime for protein tool-using agents. A model proposes a plan. The runtime checks which object each step will use and where it came from before calling any tools. The repository includes **20 tools**, **150 BioToolEval tasks** and an offline workflow for reproducing the paper figures.
 
-[Quick start](#download-and-start-offline) · [Docker](docs/DOCKER.md) · [Installation](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [Reproduction](docs/REPRODUCIBILITY.md) · [Contribute](CONTRIBUTING.md)
+[Quick start](#download-and-start-offline) · [Docker](docs/DOCKER.md) · [Installation](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [Reproduction](docs/REPRODUCIBILITY.md) · [Contribute](#contributing)
 
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB)](docs/INSTALLATION.md)
+[![Latest release](https://img.shields.io/github/v/release/xiaoshi405/bioagent)](https://github.com/xiaoshi405/bioagent/releases/latest)
+[![MIT license](https://img.shields.io/badge/License-MIT-2E805E)](LICENSE)
+[![Docker supported](https://img.shields.io/badge/Docker-supported-2476C5)](docs/DOCKER.md)
 [![Offline checks](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml)
 [![Container checks](https://github.com/xiaoshi405/bioagent/actions/workflows/containers.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/containers.yml)
 
@@ -13,7 +17,9 @@ BioAgent is a runtime for protein tool-using agents. A model proposes a plan. Th
 
 The runtime can insert a uniquely authorized conversion or prune a redundant invalid step. It rechecks the repaired plan before execution. Model replanning is optional.
 
-## Download and start offline
+<a name="download-and-start-offline"></a>
+
+## 🚀 Quick Start
 
 Clone this repository or extract its source ZIP, then run commands from the repository root.
 
@@ -42,19 +48,7 @@ Open `outputs/identity/index.html` to explore three local runs. Both records in 
 
 The initial plan contained just `compute_gravy`. The runtime added parsing and record selection. Follow `artifact_0004` from the selector output to the input of the final tool. Omit `--html` for JSON output.
 
-### Verify the source and reproduce the figures
-
-These commands check the release files, exercise the local API and reconstruct results from archived records.
-
-```bash
-python scripts/verify_release_assets.py
-python examples/offline_api.py
-python scripts/reproduce_paper_results.py --output outputs/reproduced
-```
-
-Check `outputs/reproduced/` for `main_metrics.csv`, `verification.json` and two figures in PDF, SVG and PNG. Pass `--no-plots` for data checks alone.
-
-## Runtime and optional agent interface
+## ⚙️ Runtime and Agent Interface
 
 The registry contains 20 protein-analysis tools covering sequences, FASTA records/collections, PDB chains, and alignment objects. The tool API can run independently:
 
@@ -85,7 +79,7 @@ Open **http://127.0.0.1:8501** after all three services report ready. The launch
 
 Binding, validation and deterministic repair are enabled in `example.env`, which also points to the bundled toxicity reference CSV. Model-backed requests send their inputs to the configured provider and may incur charges. Downloading embedding weights is a separate first-time setup step; offline examples and result reconstruction need neither these weights nor an API key.
 
-## Benchmark and paper evidence
+## 📊 BioToolEval Benchmark
 
 BioToolEval provides 150 frozen protein-analysis tasks, including 125 execution/repair tasks and 25 rejection tasks, with the input fixtures, gold contracts, source records, schemas and freeze manifests. The evaluated behaviors are explained in [benchmark documentation](docs/BENCHMARK.md).
 
@@ -97,11 +91,23 @@ BioToolEval provides 150 frozen protein-analysis tasks, including 125 execution/
 
 Natural recovery and the controlled bridge suite are separate evidence sources. The main execution endpoints are expected-behavior outcome, execute-task completion and safe rejection. Object/output correctness and answer correctness have their own labels and coverage.
 
+## 🧪 Reproducibility
+
+Use the [quick start](#download-and-start-offline) environment to verify the release files, test the local API and reproduce the figures offline.
+
+```bash
+python scripts/verify_release_assets.py
+python examples/offline_api.py
+python scripts/reproduce_paper_results.py --output outputs/reproduced
+```
+
+Check `outputs/reproduced/` for `main_metrics.csv`, `verification.json` and two figures in PDF, SVG and PNG. Pass `--no-plots` for data checks alone.
+
 See [reproduction](docs/REPRODUCIBILITY.md) for the evidence levels, frozen code/input verification, offline table/plot reconstruction and instructions for a separately versioned new run.
 
 The [scoring guide](docs/SCORING.md) describes the execution and correctness labels. Original frozen sources are kept in `reproduction/frozen_source.zip`.
 
-## Main modules
+## 📂 Project Structure
 
 ```text
 app/                          configuration and model/tool interfaces
@@ -115,12 +121,31 @@ examples/                     runnable fixture-based examples
 results/                      archived labels, metrics, figure data and environment records
 ```
 
-## Source, license and citation
+<a name="contributing"></a>
+
+## 🤝 Contributing
+
+Here are a few ways to get started.
+
+- 🔧 **Tools** — Add a protein analysis tool with a sample input and a test.
+- 🧬 **Workflows** — Share a small example that passes a selected record between tools.
+- 📊 **Benchmarks** — Propose a new case with its expected outcome and input source.
+- 🛡️ **Runtime** — Test how validation handles ambiguous records or missing inputs.
+- 🐛 **Bug reports** — Include a minimal example and the behavior you expected.
+- 📚 **Documentation** — Improve setup instructions or a worked example in either language.
+
+[Open an issue](https://github.com/xiaoshi405/bioagent/issues/new/choose) in English or Chinese, or follow the [contribution guide](CONTRIBUTING.md) to submit a pull request.
+
+## 📖 Citation
+
+Cite BioAgent and the upstream SciToolAgent work using [CITATION.cff](CITATION.cff).
+
+## 📄 License and Attribution
 
 BioAgent derives from [SciToolAgent](https://github.com/HICAI-ZJU/SciToolAgent). The inherited retrieval/planning architecture and BioAgent runtime additions are described in [UPSTREAM.md](UPSTREAM.md). Official CodeAct, SciToolAgent and Biomni core files are pinned and verified independently; see [baseline adaptation](docs/BASELINES.md).
 
-The root MIT license retains the original copyright. Each vendored component retains its own license, including Biomni's Apache-2.0 license. Biological source data retain their recorded database terms; see [data sources](docs/DATA_SOURCES.md).
+The [MIT license](LICENSE) retains the original copyright. Each vendored component retains its own license, including Biomni's Apache-2.0 license. Biological source data retain their recorded database terms; see [data sources](docs/DATA_SOURCES.md).
 
-Cite the software and upstream work using [CITATION.cff](CITATION.cff). See [release checks](docs/RELEASE.md) and [changelog](CHANGELOG.md) for the packaged version and maintenance workflow.
+See [release checks](docs/RELEASE.md) and [changelog](CHANGELOG.md) for the packaged version and maintenance workflow.
 
 Software version [0.1.0](docs/RELEASE_NOTES_v0.1.0.md) · [Report an issue](https://github.com/xiaoshi405/bioagent/issues/new/choose) · [Security](SECURITY.md)

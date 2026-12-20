@@ -4,8 +4,12 @@
 
 BioAgent 为蛋白质分析智能体提供工具执行层。模型提出计划，运行时检查每一步使用的对象、身份和来源，再调用注册工具。项目包含 **20 个工具**、**150 道 BioToolEval 任务**和可离线复现的论文结果。
 
-[快速上手](#下载并运行离线示例) · [Docker](docs/DOCKER.md) · [完整安装](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [结果复现](docs/REPRODUCIBILITY.md) · [参与贡献](CONTRIBUTING.md)
+[快速上手](#下载并运行离线示例) · [Docker](docs/DOCKER.md) · [完整安装](docs/INSTALLATION.md) · [BioToolEval](docs/BENCHMARK.md) · [结果复现](docs/REPRODUCIBILITY.md) · [参与贡献](#contributing)
 
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB)](docs/INSTALLATION.md)
+[![Latest release](https://img.shields.io/github/v/release/xiaoshi405/bioagent)](https://github.com/xiaoshi405/bioagent/releases/latest)
+[![MIT license](https://img.shields.io/badge/License-MIT-2E805E)](LICENSE)
+[![Docker supported](https://img.shields.io/badge/Docker-supported-2476C5)](docs/DOCKER.md)
 [![Offline checks](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/offline-checks.yml)
 [![Container checks](https://github.com/xiaoshi405/bioagent/actions/workflows/containers.yml/badge.svg)](https://github.com/xiaoshi405/bioagent/actions/workflows/containers.yml)
 
@@ -13,7 +17,9 @@ BioAgent 为蛋白质分析智能体提供工具执行层。模型提出计划�
 
 当计划缺少必要步骤时，运行时可以插入唯一获准的转换，或剪除冗余的无效步骤。修复后重新验证，未通过的计划不会执行。模型重规划可按需启用。
 
-## 下载并运行离线示例
+<a name="下载并运行离线示例"></a>
+
+## 🚀 快速开始
 
 克隆仓库或解压源码 ZIP，进入仓库根目录后执行命令。
 
@@ -42,19 +48,7 @@ python examples/offline_identity.py --html
 
 图中初始计划只包含 `compute_gravy`。运行时补入解析与选择步骤，随后把选中序列的 `artifact_0004` 交给下游。省略 `--html` 可在终端查看 JSON。
 
-### 验证源码和复现图表
-
-以下命令检查发布文件、运行本地 API 示例，并从归档记录重建结果。
-
-```bash
-python scripts/verify_release_assets.py
-python examples/offline_api.py
-python scripts/reproduce_paper_results.py --output outputs/reproduced
-```
-
-`outputs/reproduced/` 中会生成 `main_metrics.csv`、`verification.json` 和两张结果图（PDF、SVG、PNG）。仅核对数据时可加 `--no-plots`。
-
-## 工具服务与完整网页 Agent
+## ⚙️ 运行时与智能体界面
 
 注册表包含 20 个蛋白质分析工具，覆盖序列、FASTA 记录及集合、PDB 链和比对对象。工具 API 可独立启动：
 
@@ -85,7 +79,7 @@ python scripts/start_demo.py
 
 `example.env` 默认开启 artifact binding、validation 和 deterministic repair，并设置随仓库提供的毒性参考 CSV 路径。模型请求会将输入发送到配置的服务商，可能产生 API 费用。嵌入权重下载属于首次配置步骤；离线示例和结果复现均不需要这些权重或密钥。
 
-## 基准与论文证据
+## 📊 BioToolEval 基准测试
 
 BioToolEval 包含 150 道冻结的蛋白质分析题，其中 125 道执行或修复题、25 道拒绝题，附输入文件、gold contract、来源记录、schema 和冻结清单。评价行为见[基准说明](docs/BENCHMARK.md)。
 
@@ -97,11 +91,23 @@ BioToolEval 包含 150 道冻结的蛋白质分析题，其中 125 道执行或�
 
 自然恢复与受控桥接套件是两个独立证据来源。主要执行指标为 expected-behavior outcome、execute-task completion 和 safe rejection；对象及输出正确性、回答正确性各有自己的标签和覆盖率。
 
+## 🧪 实验复现
+
+使用[快速开始](#下载并运行离线示例)中配置的环境即可校验发布文件、测试本地 API 并离线复现图表。
+
+```bash
+python scripts/verify_release_assets.py
+python examples/offline_api.py
+python scripts/reproduce_paper_results.py --output outputs/reproduced
+```
+
+`outputs/reproduced/` 中会生成 `main_metrics.csv`、`verification.json` 和两张结果图（PDF、SVG、PNG）。仅核对数据时可加 `--no-plots`。
+
 [复现指南](docs/REPRODUCIBILITY.md)说明证据层级、冻结代码和输入校验、离线表图重建，以及另行版本化的新实验流程。
 
 [评分说明](docs/SCORING.md)介绍执行与正确性标签。原始冻结源码保存在 `reproduction/frozen_source.zip`。
 
-## 主要目录
+## 📂 项目结构
 
 ```text
 app/                          配置、模型与工具接口
@@ -115,12 +121,31 @@ examples/                     使用已有测试输入的可运行示例
 results/                      归档标签、指标、配图数据与环境记录
 ```
 
-## 来源、许可与引用
+<a name="contributing"></a>
+
+## 🤝 参与贡献
+
+欢迎从以下小任务入手。
+
+- 🔧 **工具** — 接入一个蛋白质分析工具，附上示例输入和测试。
+- 🧬 **工作流** — 用一个简短示例展示如何在工具之间传递选中的记录。
+- 📊 **基准测试** — 提出一个新案例，说明输入来源和预期结果。
+- 🛡️ **运行时** — 测试验证器如何处理记录歧义或输入缺失。
+- 🐛 **问题反馈** — 提供最小复现示例，说明预期行为。
+- 📚 **文档** — 改进中文或英文安装指南和使用示例。
+
+可以用中文或英文[提交问题或建议](https://github.com/xiaoshi405/bioagent/issues/new/choose)，也可以按照[贡献指南](CONTRIBUTING.md)提交 Pull Request。
+
+## 📖 引用
+
+引用 BioAgent 及上游项目 SciToolAgent 时，请参阅 [CITATION.cff](CITATION.cff)。
+
+## 📄 许可证与项目来源
 
 BioAgent 基于 [SciToolAgent](https://github.com/HICAI-ZJU/SciToolAgent) 开发。继承的检索和规划架构，以及新增运行时机制，见 [UPSTREAM.md](UPSTREAM.md)。CodeAct、SciToolAgent 和 Biomni 的官方核心文件固定版本并独立校验，见[适配说明](docs/BASELINES.md)。
 
-根目录 MIT 许可证保留原始版权声明；第三方组件保留各自许可证，包括 Biomni 的 Apache-2.0。生物数据沿用记录的数据库使用条款，见[数据来源](docs/DATA_SOURCES.md)。
+项目的 [MIT 许可证](LICENSE)保留原始版权声明。第三方组件保留各自的许可证，包括 Biomni 的 Apache-2.0。生物数据沿用记录的数据库使用条款，见[数据来源](docs/DATA_SOURCES.md)。
 
-软件引用信息见 [CITATION.cff](CITATION.cff)。打包版本与维护流程见[发布说明](docs/RELEASE.md)和[更新记录](CHANGELOG.md)。
+打包版本与维护流程见[发布说明](docs/RELEASE.md)和[更新记录](CHANGELOG.md)。
 
 软件版本 [0.1.0](docs/RELEASE_NOTES_v0.1.0.md) · [问题反馈](https://github.com/xiaoshi405/bioagent/issues/new/choose) · [安全说明](SECURITY.md)
