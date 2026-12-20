@@ -2467,7 +2467,7 @@
       "source": "public repository",
       "mode": "public_maintenance",
       "reason": "public documentation, maintenance or regression test",
-      "sha256": "6b93b033f6e9c4e436327adcb961aa1456267d2456a5592c41200fd57309f90d"
+      "sha256": "7d4d63aa54aa02696e26d164be27cba3ca077eefacbda370d02f3ed1e6a621c2"
     },
     "tests/test_initial_artifacts.py": {
       "source": "tests/test_initial_artifacts.py",

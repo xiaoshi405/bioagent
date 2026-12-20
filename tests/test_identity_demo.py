@@ -12,7 +12,7 @@ from examples import offline_identity
 class TraceViewerTests(unittest.TestCase):
     def test_export_preserves_record_and_step_links(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             with patch.object(offline_identity, "ROOT", root):
                 asyncio.run(offline_identity.export_demo())
             page = (root / "outputs/identity/index.html").read_text(encoding="utf-8")
